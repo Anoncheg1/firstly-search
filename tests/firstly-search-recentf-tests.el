@@ -356,7 +356,6 @@
      (equal res
             '("  [1] /tmp/notes/todo.org\n  [2] /tmp/src/code.el\n  [3] /home/g/code.el\n  [4] /code.el\n  [5] /tmp/source directoy/\n  [6] /tmp/dl/archive.tar.gz\n"))))))
 
-
 (ert-deftest fsr-bounds-edge-cases ()
   "Spaces in filenames and duplicate basenames each yield a correct range."
   (fsr--with-buffer ("/tmp/with space/a b.org"
