@@ -95,8 +95,7 @@ When it have name `{major-mode}-map` it is visible and applied in
   "V"		#'Buffer-menu-select
   "X"		#'Buffer-menu-execute
   "M-{"	#'tabulated-list-narrow-current-column
-  "M-}"	#'tabulated-list-widen-current-column
-  )
+  "M-}"	#'tabulated-list-widen-current-column)
 
 ;;;###autoload
 (define-minor-mode firstly-search-buffermenu-mode
