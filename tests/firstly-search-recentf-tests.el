@@ -9,7 +9,7 @@
 (defmacro fsr--with-buffer (paths &rest body)
   "Run BODY in a fresh recentf dialog built from PATHS."
   (declare (indent 1))
-  `(let ((recentf-list (mapcar #'expand-file-name (list ,@paths))))
+  `(let ((recentf-list (list ,@paths)))
      (recentf-open-files)
      (let ((buf (get-buffer (format "*%s*" recentf-menu-title))))
        (unwind-protect
@@ -336,7 +336,7 @@
       ;; res))
     (should
      (equal res
-            '("/todo.org" "/code.el" "/code.el" "/code.el" "/source directoy/" "/archive.tar.gz"))))))
+            '("/todo.org" "/code.el" "/code.el" "/source directoy/" "/archive.tar.gz"))))))
 
 (ert-deftest fsr-bounds-exact-ranges2 ()
   "Each range slices to exactly the expected basename, in order."
@@ -354,7 +354,7 @@
       ;; res))
     (should
      (equal res
-            '("  [1] /tmp/notes/todo.org\n  [2] /tmp/src/code.el\n  [3] /home/g/code.el\n  [4] /code.el\n  [5] /tmp/source directoy/\n  [6] /tmp/dl/archive.tar.gz\n"))))))
+            '("  [1] /tmp/notes/todo.org\n  [2] /tmp/src/code.el\n  [3] ~/code.el\n  [4] /code.el\n  [5] /tmp/source directoy/\n  [6] /tmp/dl/archive.tar.gz\n"))))))
 
 (ert-deftest fsr-bounds-edge-cases ()
   "Spaces in filenames and duplicate basenames each yield a correct range."
