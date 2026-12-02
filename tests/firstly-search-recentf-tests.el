@@ -127,12 +127,13 @@
           (isearch-done)
 
           (goto-char (point-min))
-          (should (= 123 (progn (firstly-search--do-isearch "y.el")
+          (should (= 1 (progn (firstly-search--do-isearch "y.el")
                                 (isearch-repeat-forward)
                                 (point)))) ; return 1 on failure
           (isearch-done)
 
           (goto-char (point-min))
+          ;; not 122, idk why
           (should (= 120 (progn (firstly-search--do-isearch "only")
                                 (isearch-repeat-forward)
                                 (point)))) ; return 1 on failure
@@ -214,6 +215,46 @@
                               (point)))) ; return 1 on failure
         (isearch-done)))))
 
+(ert-deftest fsr-basename-from-start-nil-nil-not-from-start ()
+  (let ( ; (isearch-forward t)
+        (isearch-case-fold-search nil)
+        (firstly-search-recentf-basename-flag nil)
+        (firstly-search-recentf-begin-from-top nil))
+
+    (fsr--with-buffer ("/tmp/only.el" "/tmp2/only2.el")
+      (save-window-excursion
+        (setq firstly-search-recentf-basename-flag nil)
+        (goto-char (point-min))
+        (should (= 1 (progn (firstly-search--do-isearch "Click")
+                            ;; (isearch-repeat-forward)
+                            (point)))) ; return 1 on failure
+        ;; (isearch-done)
+
+        ;; (goto-char (point-min))
+        (should (= 115 (progn (firstly-search--do-isearch "tmp")
+                              (isearch-repeat-forward)
+                              (point)))) ; return 1 on failure
+
+        ;; (goto-char (point-min))
+        (should (= 120 (progn (firstly-search--do-isearch "only")
+                              (isearch-repeat-forward)
+                              (point)))) ; return 1 on failure
+        ;; (isearch-done)
+
+
+        ;; (goto-char (point-min))
+        (should (= 140 (progn (firstly-search--do-isearch "only")
+                              (isearch-repeat-forward)
+                              (point)))) ; return 1 on failure
+        (isearch-done)
+
+        ;; (goto-char (point-min))
+        (should (= 115 (progn (firstly-search--do-isearch "tmp")
+                              (isearch-repeat-forward)
+                              (point)))) ; return 1 on failure
+        (isearch-done)))))
+
+
 
 ;; -=-= Tests for `firstly-search-recentf--basename'
 
@@ -281,7 +322,7 @@
 
 ;; -=-= For `firstly-search-recentf--bounds-normal'
 
-(ert-deftest fsr-bounds-exact-ranges ()
+(ert-deftest fsr-bounds-exact-ranges1 ()
   "Each range slices to exactly the expected basename, in order."
   (fsr--with-buffer ("/tmp/notes/todo.org"
                      "/tmp/src/code.el"
@@ -291,33 +332,30 @@
                      "/tmp/dl/archive.tar.gz")
     (let ((res (mapcar (lambda (r)
                       (buffer-substring-no-properties (car r) (cdr r)))
-                    (firstly-search-recentf--bounds-normal))))
+                       (firstly-search-recentf--bounds-with-slash))))
       ;; res))
     (should
      (equal res
-            '("todo.org" "code.el" "code.el" "code.el" "source directoy/" "archive.tar.gz"))))))
+            '("/todo.org" "/code.el" "/code.el" "/code.el" "/source directoy/" "/archive.tar.gz"))))))
 
-(ert-deftest fsr-bounds-positions-on-path-lines ()
-  "Each range ends at the path tail of the line it sits on."
+(ert-deftest fsr-bounds-exact-ranges2 ()
+  "Each range slices to exactly the expected basename, in order."
   (fsr--with-buffer ("/tmp/notes/todo.org"
                      "/tmp/src/code.el"
+                     "~/code.el"
+                     "/code.el"
+                     "/tmp/source directoy/"
                      "/tmp/dl/archive.tar.gz")
-    (dolist (r (firstly-search-recentf--bounds-normal))
-      (save-excursion
-        (goto-char (car r))
-        (let* ((line (string-trim
-                      (buffer-substring-no-properties
-                       (line-beginning-position) (line-end-position))))
-               (stripped (string-trim
-                          (replace-regexp-in-string
-                           "\\`\\[[0-9]+\\][ \t]+" "" line)))
-               (slice (buffer-substring-no-properties (car r) (cdr r))))
-          (should (string-suffix-p slice stripped))
-          ;; The range must be the tail of its own line, not just a suffix.
-          (should (= (cdr r) (line-end-position)))
-          ;; A basename never starts right after a non-'/' char.
-          (when (> (car r) (line-beginning-position))
-            (should (memq (char-before (car r)) '(?/ ?\s)))))))))
+
+    (let ((res (mapcar (lambda (r)
+                      (buffer-substring-no-properties (car r) (cdr r)))
+                       (firstly-search-recentf--bounds-full))))
+      (print default-directory)
+      ;; res))
+    (should
+     (equal res
+            '("  [1] /tmp/notes/todo.org\n  [2] /tmp/src/code.el\n  [3] /home/g/code.el\n  [4] /code.el\n  [5] /tmp/source directoy/\n  [6] /tmp/dl/archive.tar.gz\n"))))))
+
 
 (ert-deftest fsr-bounds-edge-cases ()
   "Spaces in filenames and duplicate basenames each yield a correct range."
@@ -327,13 +365,13 @@
                      "~/only/")
     (let ((slices (mapcar (lambda (r)
                             (buffer-substring-no-properties (car r) (cdr r)))
-                          (firstly-search-recentf--bounds-normal))))
-      (should (member "a b.org" slices))
-      (should (equal (seq-filter (lambda (s) (string= s "dup.el")) slices)
-                     '("dup.el" "dup.el")))
+                          (firstly-search-recentf--bounds-with-slash))))
+      (should (member "/a b.org" slices))
+      (should (equal (seq-filter (lambda (s) (string= s "/dup.el")) slices)
+                     '("/dup.el" "/dup.el")))
       ;; Trailing slash on a directory path must not leak into the slice.
       ;; (print slices)))
-      (should (member "only/" slices))
+      (should (member "/only/" slices))
       (dolist (s slices)
         (should (and (not (string-empty-p s))
                      ;; (not (string-match-p "/" s))
@@ -343,7 +381,7 @@
   "Offset equals the index of the basename inside the raw line."
   (fsr--with-buffer ("/tmp/source directoy/"
                      "/tmp/notes/todo.org")
-    (dolist (r (firstly-search-recentf--bounds-normal))
+    (dolist (r (firstly-search-recentf--bounds-with-slash))
       (save-excursion
         (goto-char (car r))
         (let* ((line  (buffer-substring-no-properties

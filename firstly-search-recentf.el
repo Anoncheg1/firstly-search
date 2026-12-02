@@ -81,8 +81,8 @@ Used in `isearch-regexp-function'."
   "Characters that may separate directories in a recentf path.
 Used in `isearch-regexp-function'.")
 
-(defcustom firstly-search-recentf-regex-prefix (concat "\\(?:[_\."
-                                                       firstly-search-recentf--path-separators
+(defcustom firstly-search-recentf-regex-prefix (concat "\\(?:[_\\."
+                                                       (concat "\\" firstly-search-recentf--path-separators)
                                                        "-]\\)")
   "Regex for word search in package names."
   :type 'string
@@ -128,22 +128,22 @@ We add first / character before basename boundary to allow search from
       (nreverse bounds))))
 
 
-(defun firstly-search-recentf--bounds-normal ()
-  "Return (START . END) ranges of basenames on path lines of *recentf*.
-Suitable as BOUNDS for `isearch-search-fun-in-noncontiguous-region'."
-  (save-excursion
-    (goto-char (point-min))
-    (let (bounds)
-      (while (not (eobp))
-        (let ((hit (firstly-search-recentf--basename))
-              (beg (line-beginning-position))
-              (end (line-end-position)))
-          (when hit
-            (push (cons (+ beg (cdr hit))
-                        end) ; (+ beg (cdr hit) (length (car hit)))
-                  bounds)))
-        (forward-line 1))
-      (nreverse bounds))))
+;; (defun firstly-search-recentf--bounds-normal ()
+;;   "Return (START . END) ranges of basenames on path lines of *recentf*.
+;; Suitable as BOUNDS for `isearch-search-fun-in-noncontiguous-region'."
+;;   (save-excursion
+;;     (goto-char (point-min))
+;;     (let (bounds)
+;;       (while (not (eobp))
+;;         (let ((hit (firstly-search-recentf--basename))
+;;               (beg (line-beginning-position))
+;;               (end (line-end-position)))
+;;           (when hit
+;;             (push (cons (+ beg (1- (cdr hit)))
+;;                         end) ; (+ beg (cdr hit) (length (car hit)))
+;;                   bounds)))
+;;         (forward-line 1))
+;;       (nreverse bounds))))
 
 (defun firstly-search-recentf--bounds-full ()
   "Return (START . END) ranges with just one for whole recentf buffer.
@@ -164,10 +164,10 @@ The returned function narrows the search in basenames bounds in form of
 Replacement for `isearch-search-fun-function'.
 Argument ORIG-FUN isearch internal function."
   (let ((bounds (if firstly-search-recentf-basename-flag
-                    (if firstly-search-recentf-from-slash-start-flag
+                    ;; (if firstly-search-recentf-from-slash-start-flag
                         (firstly-search-recentf--bounds-with-slash)
                       ;; else
-                      (firstly-search-recentf--bounds-normal))
+                      ;; (firstly-search-recentf--bounds-normal))
                   ;; else
                   (firstly-search-recentf--bounds-full))))
     (isearch-search-fun-in-noncontiguous-region (funcall orig-fun) bounds)))
@@ -202,8 +202,13 @@ When it have name `{major-mode}-map` it is visible and applied in
       (progn
         (setq-local firstly-search-isearch-prefix firstly-search-recentf-isearch-prefix)
         (setq-local firstly-search-regex-prefix firstly-search-recentf-regex-prefix)
-        ;; (setq-local firstly-search-regex-prefix (when firstly-search-recentf-from-slash-start-flag
-        ;;                                            firstly-search-recentf-regex-prefix))
+        (setq-local firstly-search-regex-prefix (if firstly-search-recentf-from-slash-start-flag
+                                                    (concat "\\(?:["
+                                                       (concat "\\" firstly-search-recentf--path-separators)
+                                                       "]\\)")
+                                                   firstly-search-recentf-regex-prefix))
+        ;;                                            ;; else
+                                                   ;; firstly-search-regex-prefix))
         (setq-local firstly-search-begin-from-top firstly-search-recentf-begin-from-top)
         (setq-local firstly-search--isearch-search-fun-function
                     #'firstly-search-recentf--bounded-isearch)
