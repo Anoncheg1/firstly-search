@@ -7,7 +7,7 @@ Pressing normal keys activates quick isearch navigation. Typing any printable ch
 
 Emacs versions: 29.1–31.1
 
-Version: 0.2
+Version: 1.0
 
 Supported modes:
 
@@ -23,7 +23,7 @@ Supported modes:
 
 This is minor mode for Emacs text editor. No external dependencies required.
 
-Pay attention, standard keys: **i**, **k**, **d**, **m** is rebinded to **M-** and **C-M-** prefix, by default. You may rebind manually.
+Pay attention, standard keys: **i**, **k**, **d**, **m** is rebinded to **I**, **K** and **M-D** or **C-M-m**. You may rebind manually.
 
 
 ## Features
