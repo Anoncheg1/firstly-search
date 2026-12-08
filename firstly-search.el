@@ -184,8 +184,7 @@ If nil, isearch continues normally."
   :group 'firstly-search)
 
 (defcustom firstly-search-fail-ding-flag t
-  "Function to run when search fails and stop if non-nil.
-If nil, isearch continues normally."
+  "If non-nil, call `ding' on search failure."
   :type '(choice (const nil) boolean)
   :group 'firstly-search)
 
