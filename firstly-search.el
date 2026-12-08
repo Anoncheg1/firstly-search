@@ -145,7 +145,7 @@ Those keys are unset in the major mode so that they can activate
   :type '(string)
   :group 'firstly-search)
 
-(defcustom firstly-search-begin-from-top nil
+(defcustom firstly-search-begin-from-top-flag nil
   "Non-nil means every search will be only from top.
 Usefull when major mode have small area for search with fever choices,
  so good to set per mode as a local variable in buffer."
@@ -177,10 +177,16 @@ while the user is actively typing.  To disable, set to nil."
                  number)
   :group 'firstly-search)
 
-(defcustom firstly-search-fail-function #'beginning-of-line
+(defcustom firstly-search-fail-function (lambda() (move-to-column (current-indentation))) ; #'beginning-of-line
   "Function to run when search fails and stop if non-nil.
 If nil, isearch continues normally."
   :type '(choice (const nil) function)
+  :group 'firstly-search)
+
+(defcustom firstly-search-fail-ding-flag t
+  "Function to run when search fails and stop if non-nil.
+If nil, isearch continues normally."
+  :type '(choice (const nil) boolean)
   :group 'firstly-search)
 
 (defcustom firstly-search-stop-key ?\;
@@ -425,7 +431,7 @@ Used for speed up navingation."
 
 (defun firstly-search--do-isearch (str)
   "Also used for testing with STR."
-  (when firstly-search-begin-from-top
+  (when firstly-search-begin-from-top-flag
     (goto-char (point-min)))
   ;; 0. snapshot the isearch vars we are about to clobber
   (firstly-search--isearch-save-vars)
@@ -542,7 +548,9 @@ Used in `isearch-repeat', stop isearch on failure."
         ;; Signal failure by moving pointer back
         (when (and firstly-search-fail-function
                    (not stop-key)) ; if one key and its key is a stop key
-          (funcall firstly-search-fail-function))
+          (funcall firstly-search-fail-function)
+          (when firstly-search-fail-ding-flag
+            (ding)))
 
         ;; Replace (signal 'quit nil)
         (when (or stop-key firstly-search-fail-function) ; dont call if firstly-search-fail-function is nil
