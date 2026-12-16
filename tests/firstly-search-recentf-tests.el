@@ -179,6 +179,7 @@
 
 (ert-deftest fsr-basename-from-start-nil-nil ()
   (let ( ; (isearch-forward t)
+        (recentf-dialog-mode-hook nil)
         (isearch-case-fold-search nil)
         (firstly-search-recentf-basename-flag nil))
 
@@ -204,7 +205,7 @@
 
 
         ;; (goto-char (point-min))
-        (should (= 120 (progn (firstly-search--do-isearch "only")
+        (should (= 141 (progn (firstly-search--do-isearch "only2")
                               (isearch-repeat-forward)
                               (point)))) ; return 1 on failure
         (isearch-done)
