@@ -153,13 +153,12 @@ Usefull when major mode have small area for search with fever choices,
   :local t
   :group 'cui)
 
-(defcustom firstly-search-regex-prefix "\\_<"
+(defcustom firstly-search-regex-prefix "\\(\\_<\\|-\\|_\\)"
   "Non-nil means add this as regex prefix to search string.
 For empty string `word-search-regexp' is set to
  `isearch-regexp-function'.
 This value used to search from begining of every word separated
-by space.  You may use \\(\\_<\\|-\\) for search in words
-separated by -."
+by space.  \\_< regex used to search from the begining of the words."
   :type 'string
   :group 'firstly-search)
 
@@ -514,14 +513,15 @@ Note: Executed after isearch `isearch-pre-command-hook'."
                   (let ((isearch-mode nil))
                     (key-binding keys t))))))
 
-  ;; else - activate - if not isearch mode and not firstly-search
-  (unless firstly-search--isearch-navigation-flag
-    (let* ((key (this-single-command-keys))
-           (key-des (key-description key)))
-      (when (and (integerp (aref key 0))
-                 (not (= (aref key 0) 32)) ; not space
-                 (memq (aref key 0) (string-to-list firstly-search-keys)))
-        (firstly-search--do-isearch key-des))))))
+    ;; else - activate - if not isearch mode, not already firstly-search and firstly-search is active
+    ;; firstly-search--major-mode-saved-map is used instad of checking all firstly-search-*-mode.
+    (when (and firstly-search--major-mode-saved-map (not firstly-search--isearch-navigation-flag))
+      (let* ((key (this-single-command-keys))
+             (key-des (key-description key)))
+        (when (and (integerp (aref key 0))
+                   (not (= (aref key 0) 32)) ; not space
+                   (memq (aref key 0) (string-to-list firstly-search-keys)))
+          (firstly-search--do-isearch key-des))))))
 
 
 (defun firstly-search--abort ()
