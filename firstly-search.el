@@ -265,7 +265,7 @@ Optional argument BY-TIME used to detect call from timer, to indicate
       (when firstly-search--isearch-navigation-flag
         (firstly-search--abort)))))
 
-;; -=-= Functions
+;; -=-= isearch Functions
 
 (defun firstly-search--isearch-regexp-function (string &optional _lax)
   "Build a regexp that anchors the user's input at a word start.
@@ -286,6 +286,8 @@ Optional argument LAX is accepted for compatibility with
     ;; literal search; protect metacharacters in filenames etc.
     (concat firstly-search-regex-prefix (regexp-quote string)))))
 
+;; -=-= interactive Functions
+
 (defun firstly-search--isearch-repeat-backward (&optional arg)
   "Supress `visible-bell' on error when reaching bob.
 With a numeric argument, repeat the search ARG times.
@@ -301,6 +303,10 @@ End of the buffer.  This error is hard to fix other way."
   (interactive "P")
   (let ((visible-bell nil))
     (isearch-repeat-forward arg)))
+
+(defun firstly-search--keyboard-quit-key ()
+  (interactive)
+    (firstly-search--renew-timer-callback t))
 
 ;; -=-= keys Map
 
@@ -329,6 +335,8 @@ Called just before activating isearch."
     (keymap-set map "C-p" #'firstly-search--isearch-repeat-backward)
     (keymap-set map "C-n" #'firstly-search--isearch-repeat-forward)
     (define-key map "TAB" #'firstly-search--isearch-repeat-forward)
+    (keymap-set map "C-g" #'firstly-search--keyboard-quit-key)
+
     (dolist (key '("RET" "C-m" "<return>" )) ; "\r"
       (keymap-unset map key nil))
     (define-key map "\r" nil)
@@ -551,7 +559,7 @@ Used in `isearch-repeat', stop isearch on failure."
           (when firstly-search-fail-ding-flag
             (ding)))
 
-        ;; Replace (signal 'quit nil)
+        ;; Timer required to replace (signal 'quit nil)
         (when (or stop-key firstly-search-fail-function) ; dont call if firstly-search-fail-function is nil
           (run-with-idle-timer
            0 nil
