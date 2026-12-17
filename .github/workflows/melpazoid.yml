@@ -68,6 +68,8 @@ jobs:
           EXIST_OK: true
         run: |
           set -o pipefail
+          export EMACS_VERSION=31.1
+          make -C ~/melpazoid DOCKER_OUTPUT=--progress=plain 2>&1 | tee output.log
           make -C ~/melpazoid 2>&1 | tee output.log
 
           # Strip ANSI codes for clean analysis
