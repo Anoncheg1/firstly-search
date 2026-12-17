@@ -146,7 +146,7 @@ Those keys are unset in the major mode so that they can activate
   :group 'firstly-search)
 
 (defcustom firstly-search-begin-from-top-flag nil
-  "every search will be only from top.
+  "Non-nil means every search will be only from top.
 Usefull when major mode have small area for search with fever choices,
  so good to set per mode as a local variable in buffer."
   :type 'boolean
