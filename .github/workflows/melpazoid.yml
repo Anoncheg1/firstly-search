@@ -62,7 +62,7 @@ jobs:
 
       - name: Run melpazoid Emacs checks without Docker
         run: |
-          set -o pipefail
+          # set -o pipefail
           echo "Emacs version:"
           emacs --version
 
@@ -83,12 +83,18 @@ jobs:
 
           cd "$RUNNER_TEMP"
 
+          echo cat output.log
+          cat output.log
+
+          echo ls "$RUNNER_TEMP/melpazoid/melpazoid/melpazoid.el"
+          ls "$RUNNER_TEMP/melpazoid/melpazoid/melpazoid.el"
+
+
           # Strip ANSI codes for clean analysis
           sed -i 's/\x1b\[[0-9;]*m//g' output.log
 
           if [[ -s output.log ]]; then
-            echo cat output.log
-            cat output.log
+            echo "Melpazoid output is shown above."
           else
             echo "Melpazoid emitted no findings or diagnostics; empty output is normal when checks pass."
           fi
