@@ -87,7 +87,8 @@ jobs:
           sed -i 's/\x1b\[[0-9;]*m//g' output.log
 
           if [[ -s output.log ]]; then
-            echo "Melpazoid output is shown above."
+            echo cat output.log
+            cat output.log
           else
             echo "Melpazoid emitted no findings or diagnostics; empty output is normal when checks pass."
           fi
