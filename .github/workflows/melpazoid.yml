@@ -35,6 +35,7 @@ jobs:
       - name: Tests
         run: bash tests.sh
 
+
   melpazoid-host:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -62,11 +63,17 @@ jobs:
       - name: Run melpazoid Emacs checks without Docker
         run: |
           set -o pipefail
+          echo "Emacs version:"
+          emacs --version
+
           git clone --depth 1 https://github.com/riscy/melpazoid.git \
             "$RUNNER_TEMP/melpazoid"
 
           mkdir -p "$RUNNER_TEMP/package"
           cp ./*.el "$RUNNER_TEMP/package/"
+          echo "Elisp files copied for checks:"
+          find "$RUNNER_TEMP/package" -maxdepth 1 -type f -name '*.el' \
+            -printf '  %f\n' | sort
           cd "$RUNNER_TEMP/package"
 
           NO_COLOR=1 PACKAGE_MAIN=firstly-search.el \
@@ -74,10 +81,16 @@ jobs:
               -l "$RUNNER_TEMP/melpazoid/melpazoid/melpazoid.el" \
               2>&1 | tee "$RUNNER_TEMP/output.log"
 
-          cd $RUNNER_TEMP
+          cd "$RUNNER_TEMP"
 
           # Strip ANSI codes for clean analysis
           sed -i 's/\x1b\[[0-9;]*m//g' output.log
+
+          if [[ -s output.log ]]; then
+            echo "Melpazoid output is shown above."
+          else
+            echo "Melpazoid emitted no findings or diagnostics; empty output is normal when checks pass."
+          fi
 
           if grep "Warning" output.log | grep -v check-declare; then
             echo "Warnings detected, failing workflow"
