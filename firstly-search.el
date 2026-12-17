@@ -6,7 +6,7 @@
 ;; Keywords: matching, convenience
 ;; URL: https://codeberg.org/Anoncheg/firstly-search
 ;; Created: 10 Sep 2024
-;; Version: 1.0
+;; Version: 1.1
 ;; Package-Requires: ((emacs "29.1") (compat "31.1"))
 
 ;;; License

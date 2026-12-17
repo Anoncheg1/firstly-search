@@ -7,7 +7,7 @@ Pressing normal keys activates quick isearch navigation. Typing any printable ch
 
 Emacs versions: 29.1–31.1
 
-Version: 1.0
+Version: 1.1
 
 Supported modes:
 
