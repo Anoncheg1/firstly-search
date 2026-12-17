@@ -183,7 +183,7 @@ If nil, isearch continues normally."
   :group 'firstly-search)
 
 (defcustom firstly-search-fail-ding-flag t
-  "If non-nil, call `ding' on search failure."
+  "Non-nil means to call `ding' on search failure."
   :type '(choice (const nil) boolean)
   :group 'firstly-search)
 
@@ -305,6 +305,7 @@ End of the buffer.  This error is hard to fix other way."
     (isearch-repeat-forward arg)))
 
 (defun firstly-search--keyboard-quit-key ()
+  "Stop isearch silently on Ctrl + g key press."
   (interactive)
     (firstly-search--renew-timer-callback t))
 
