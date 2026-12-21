@@ -1,5 +1,7 @@
 [![MELPA](https://melpa.org/packages/firstly-search-badge.svg)](https://melpa.org/#/firstly-search)
+![melpazoid](https://github.com/Anoncheg1/firstly-search/workflows/melpazoid/badge.svg)
 [![MELPA Stable](https://stable.melpa.org/packages/firstly-search-badge.svg)](https://stable.melpa.org/#/firstly-search)
+![melpazoid-release](https://github.com/Anoncheg1/firstly-search/workflows/melpazoid-release/badge.svg)
 
 # firstly-search
 
