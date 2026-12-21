@@ -6,7 +6,7 @@
 ;; Keywords: matching, convenience
 ;; URL: https://codeberg.org/Anoncheg/firstly-search
 ;; Created: 10 Sep 2024
-;; Version: 1.1
+;; Version: 1.2
 ;; Package-Requires: ((emacs "29.1") (compat "31.1"))
 
 ;;; License
@@ -51,6 +51,18 @@
 ;; (add-hook 'package-menu-mode-hook #'firstly-search-package-mode)
 ;; (add-hook 'Buffer-menu-mode-hook #'firstly-search-buffermenu-mode)
 ;; (add-hook 'bookmark-bmenu-mode-hook #'firstly-search-bookmarks-mode)
+
+;; Modern way, after installation from MELPA:
+
+;; (use-package firstly-search
+;;   :ensure t
+;;   :demand (daemonp)
+;;   :hook ((dired-mode          . firstly-search-dired-mode)
+;;          (package-menu-mode   . firstly-search-package-mode)
+;;          (Buffer-menu-mode    . firstly-search-buffermenu-mode)
+;;          (bookmark-bmenu-mode . firstly-search-bookmarks-mode)
+;;          (recentf-dialog-mode . firstly-search-recentf-mode)
+;;          (ibuffer-mode        . firstly-search-ibuffer-mode)))
 
 ;;;; Customization:
 

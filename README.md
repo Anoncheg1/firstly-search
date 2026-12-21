@@ -7,7 +7,7 @@ Pressing normal keys activates quick isearch navigation. Typing any printable ch
 
 Emacs versions: 29.1–31.1
 
-Version: 1.1
+Version: 1.2
 
 Supported modes:
 
@@ -39,7 +39,7 @@ Pay attention, standard keys: **i**, **k**, **d**, **m** is rebinded to **I**, *
 ## Activation
 Add this lines to your configuration Init file: ```~/.emacs``` or ```~/.emacs.d/init.el``` or ```~/.config/emacs/init.el```:
 
-Load for required major modes:
+Classic style:
 ```lisp
 (add-to-list 'load-path (expand-file-name "~/sources/firstly-search")) ; optional: for installation from sources
 (require 'firstly-search-dired)
@@ -54,6 +54,19 @@ Load for required major modes:
 (add-hook 'bookmark-bmenu-mode-hook	#'firstly-search-bookmarks-mode)
 (add-hook 'recentf-dialog-mode-hook	#'firstly-search-recentf-mode)
 (add-hook 'ibuffer-mode-hook		#'firstly-search-ibuffer-mode)
+```
+
+Modern way, after installation from MELPA:
+```lisp
+(use-package firstly-search
+  :ensure t
+  :demand (daemonp)
+  :hook ((dired-mode          . firstly-search-dired-mode)
+         (package-menu-mode   . firstly-search-package-mode)
+         (Buffer-menu-mode    . firstly-search-buffermenu-mode)
+         (bookmark-bmenu-mode . firstly-search-bookmarks-mode)
+         (recentf-dialog-mode . firstly-search-recentf-mode)
+         (ibuffer-mode        . firstly-search-ibuffer-mode)))
 ```
 
 Note, recommende way to open recentf:
