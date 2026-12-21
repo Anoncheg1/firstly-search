@@ -129,6 +129,8 @@
 
 ;; Touch: Let me see you stripped.
 
+(require 'isearch)
+
 ;; -=-= Variables
 (declare-function word-search-regexp "isearch")
 
@@ -255,15 +257,13 @@ Optional argument BY-TIME used to detect call from timer, to indicate
 
     (if (and isearch-mode isearch-success (not by-time))
         (progn
-          ;; (print (list "firstly-search--renew-timer-callback N2"))
           (setq firstly-search--renew-timer
                 (run-with-idle-timer firstly-search-renew-idle-seconds
                                      nil #'firstly-search--renew-timer-callback t)))
       ;; else: by-time - isearch-success is nil
-      ;; (print (list "firstly-search--renew-timer-callback N3"))
       (setq firstly-search--renew-timer nil)
       (when firstly-search--isearch-navigation-flag
-        (firstly-search--abort)))))
+        (firstly-search-abort)))))
 
 ;; -=-= isearch Functions
 
@@ -288,7 +288,7 @@ Optional argument LAX is accepted for compatibility with
 
 ;; -=-= interactive Functions
 
-(defun firstly-search--isearch-repeat-backward (&optional arg)
+(defun firstly-search-isearch-repeat-backward (&optional arg)
   "Supress `visible-bell' on error when reaching bob.
 With a numeric argument, repeat the search ARG times.
 Begining of the buffer.  This error is hard to fix other way."
@@ -296,7 +296,7 @@ Begining of the buffer.  This error is hard to fix other way."
   (let ((visible-bell nil))
     (isearch-repeat-backward arg)))
 
-(defun firstly-search--isearch-repeat-forward (&optional arg)
+(defun firstly-search-isearch-repeat-forward (&optional arg)
   "Supress `visible-bell' on error when reaching eob.
 With a numeric argument, repeat the search ARG times.
 End of the buffer.  This error is hard to fix other way."
@@ -333,10 +333,12 @@ Called just before activating isearch."
   (let ((map
              ;(copy-keymap isearch-mode-map)))
          (define-keymap :parent overriding-terminal-local-map)))
-    (keymap-set map "C-p" #'firstly-search--isearch-repeat-backward)
-    (keymap-set map "C-n" #'firstly-search--isearch-repeat-forward)
-    (define-key map "TAB" #'firstly-search--isearch-repeat-forward)
-    (keymap-set map "C-g" #'firstly-search--keyboard-quit-key)
+    (keymap-set map "C-p" #'firstly-search-isearch-repeat-backward)
+    (keymap-set map "C-n" #'firstly-search-isearch-repeat-forward)
+
+    (define-key map "TAB" #'firstly-search-isearch-repeat-forward)
+    (keymap-set map ";" #'firstly-search-abort)
+    (keymap-set map "C-g" #'firstly-search-abort)
 
     (dolist (key '("RET" "C-m" "<return>" )) ; "\r"
       (keymap-unset map key nil))
@@ -348,36 +350,6 @@ Called just before activating isearch."
     ;; (setq isearch--saved-overriding-local-map map))) ; in isearch-pre-command-hook it check and dont exit search if dont much
     (setq-local isearch-mode-map map)))
 
-
-;; (defun firstly-search--isearch-pre-command-hook-advice (orig-fn &rest args)
-;;   "Exit `firstly-search' and pass through non-Isearch keys.
-
-;; When `firstly-search--isearch-navigation-flag' is non-nil, delegate to
-;; ORIG-FN for keys in `firstly-search-keys' or `Ctrl'/`Meta' commands bound in
-;; `isearch-mode-map'. Otherwise, end the search and pass the key through to
-;; the major/minor mode."
-;;   (if (not firstly-search--isearch-navigation-flag)
-;;       ;; - original
-;;       (apply orig-fn args)
-;;     (let* ((keys (this-single-command-keys))
-;;            (event (and (= (length keys) 1) (aref keys 0))))
-;;       ;; (print (list (event-modifiers event)
-;;       ;;              (member (event-modifiers event) '((shift) nil))
-;;       ;;              (commandp (lookup-key isearch-mode-map keys nil))))
-;;       (if (or (member event (string-to-list firstly-search-keys))
-;;               (and event
-;;                    (not (member (event-modifiers event) '((shift) nil))) ; control
-;;                    (commandp (lookup-key isearch-mode-map keys nil)))) ; in isearch
-;;           ;; (progn (print "here")
-;;                  (apply orig-fn args)
-;;         ;; else - stop firstly search - key with shift or command not of isearch
-;;         (firstly-search--renew-timer-callback t)
-;;         ;; resolve command without isearch mode that replaced it.
-;;         (setq this-command
-;;               (let ((isearch-mode nil))
-;;                 (key-binding keys t)))))))
-
-;; (advice-add 'isearch-pre-command-hook :around #'firstly-search--isearch-pre-command-hook-advice)
 
 
 (defun firstly-search--change-map (map)
@@ -437,7 +409,7 @@ Used for speed up navingation."
 
 
 (defun firstly-search--do-isearch (str)
-  "Also used for testing with STR."
+  "Activate firstly-search search with first letter provided in STR ."
   (when firstly-search-begin-from-top-flag
     (goto-char (point-min)))
   ;; 0. snapshot the isearch vars we are about to clobber
@@ -489,32 +461,41 @@ Used for speed up navingation."
   ;; replace current command
   (setq this-command #'isearch-repeat-forward))
 
+
 (defun firstly-search--pre-command-hook ()
-  "Do 1) Activate Firstly Search or 2) replace `isearch-pre-command-hook'.
+  "Handle special keys in isearch and activate Firstly Search.
+Replace `isearch-pre-command-hook' by itself to allow special keys to
+ stop isearch be called.
+
 Added locally to buffers by mirod Firstly Search modes.
 
 If search mode is not active and key in `firstly-search-keys' we
- activate navigation.
-Note: Executed after isearch `isearch-pre-command-hook'."
-  ;; (print (list "pre-command-hook N1" firstly-search--isearch-navigation-flag))
+ activate navigation."
   (if isearch-mode
       (if (not firstly-search--isearch-navigation-flag) ; if not our
           (isearch-pre-command-hook) ; -- call original --
         ;; else - firstly-search is active
-        ;; (print (list "pre-command-hook N2" firstly-search--isearch-navigation-flag (this-single-command-keys)))
         (let* ((keys (this-single-command-keys))
                (event (when (= (length keys) 1) (aref keys 0))))
           ;; if keys is of Fsearch
-          (if (or (member event (string-to-list firstly-search-keys)) ; a-z
-
-                  (and (= (length keys) 1)
-                       (lookup-key isearch-mode-map keys)
-                       (not (lookup-key (keymap-parent isearch-mode-map) keys))) ; of Fsearch, not parent
-
-                  (keymap-parent isearch-mode-map)
-                  (and event
-                       (not (member (event-modifiers event) '((shift) nil))) ; not shift but some other command
-                       (commandp (lookup-key isearch-mode-map keys nil))))
+          (print (list (member event (string-to-list firstly-search-keys))
+                       ;; (and ; event
+                    (lookup-key isearch-mode-map keys nil)
+                    (lookup-key (keymap-parent isearch-mode-map) keys)
+                       (and event
+                    (not (member (event-modifiers event) '((shift) nil))) ; not shift but some other command
+                    (lookup-key isearch-mode-map keys nil))))
+          (if (or
+               ;; a-z
+               (member event (string-to-list firstly-search-keys))
+               ;; command of Fsearch, not parent
+               (not (equal ; event
+                    (lookup-key isearch-mode-map keys)
+                    (not (lookup-key (keymap-parent isearch-mode-map) keys))))
+               ;; not shift
+               (and event
+                    (not (member (event-modifiers event) '((shift) nil))) ; not shift but some other command
+                    (lookup-key isearch-mode-map keys nil)))
               (isearch-pre-command-hook) ; -- call original --
             ;; else - not Fsearch key - Stop search cleanly and pass key through
             (firstly-search--renew-timer-callback t) ; do  (isearch-done) and  (isearch-clean-overlays)
@@ -533,8 +514,9 @@ Note: Executed after isearch `isearch-pre-command-hook'."
           (firstly-search--do-isearch key-des))))))
 
 
-(defun firstly-search--abort ()
+(defun firstly-search-abort ()
   "Full isearch forced stop."
+  (interactive)
   ;; (print (list "abort" pre-command-hook))
   (isearch-done) ; call `isearch-mode-end-hook' that call `firstly-search--isearch-mode-end-hook' that restire isearch options.
   ;; `isearch-cancel` without moving cursor back.
@@ -565,7 +547,7 @@ Used in `isearch-repeat', stop isearch on failure."
           (run-with-idle-timer
            0 nil
            (lambda ()
-             (firstly-search--renew-timer-callback t)))))))) ; calls   (firstly-search--abort)
+             (firstly-search--renew-timer-callback t)))))))) ; calls   `firstly-search-abort'
 
 
 ;; -=-= Functions

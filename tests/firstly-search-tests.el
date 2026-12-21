@@ -218,7 +218,7 @@
 ;;   (should (eq (lookup-key firstly-search-nav-map (kbd "C-n"))
 ;;               #'firstly-search--isearch-repeat-forward))
 ;;   (should (eq (lookup-key firstly-search-nav-map (kbd "C-p"))
-;;               #'firstly-search--isearch-repeat-backward)))
+;;               #'firstly-search-isearch-repeat-backward)))
 
 
 (provide 'firstly-search-tests)

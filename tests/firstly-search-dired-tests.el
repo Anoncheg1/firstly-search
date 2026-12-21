@@ -225,6 +225,48 @@ cannot un-latch them."
               (when (buffer-live-p buf) (kill-buffer buf)))))
       (when (file-directory-p dir) (delete-directory dir t)))))
 
+
+(ert-deftest firstly-search-dired-c-m-direct-dispatch ()
+  "C-m call dired-mode command?
+When Firstly Search is active in Dired, `C-m' should call
+ `dired-find-file' rather than `isearch-exit'."
+  (let* ((dir (make-temp-file "firstly-search-test-" t))
+         (file (expand-file-name "alpha.txt" dir))
+         (ran-command nil)
+         (visited-buf nil))
+    (unwind-protect
+        (progn
+          (with-temp-file file (insert "hello"))
+          (dired dir)
+          (let ((dired-buf (current-buffer)))
+            (unwind-protect
+                (with-current-buffer dired-buf
+                  (firstly-search-dired-mode 1)
+                  ;; Start Firstly Search as if `a' was pressed.
+                  (firstly-search--do-isearch "a")
+                  (should isearch-mode)
+                  (should firstly-search--isearch-navigation-flag)
+                  ;; Simulate `C-m' reaching `firstly-search--pre-command-hook'.
+                  (cl-letf (((symbol-function 'this-single-command-keys)
+                             (lambda () [?\C-m])))
+                    (firstly-search--pre-command-hook))
+                  (should (eq this-command 'dired-find-file))
+                  (should-not (eq this-command 'isearch-exit))
+                  (should-not isearch-mode)
+                  (should-not firstly-search--isearch-navigation-flag)
+                  ;; Execute the rebound command and capture the opened buffer.
+                  (setq ran-command this-command)
+                  (save-window-excursion
+                    (call-interactively ran-command)
+                    (setq visited-buf (current-buffer)))
+                  (should (eq ran-command 'dired-find-file)))
+              (when (and visited-buf (buffer-live-p visited-buf))
+                (kill-buffer visited-buf))
+              (when (buffer-live-p dired-buf)
+                (kill-buffer dired-buf)))))
+      (when (file-directory-p dir)
+        (delete-directory dir t)))))
+
 (provide 'firstly-search-dired-tests)
 
 ;;; firstly-search-dired-tests.el ends here
