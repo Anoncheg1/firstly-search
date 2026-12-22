@@ -323,44 +323,66 @@ End of the buffer.  This error is hard to fix other way."
 
 ;; -=-= keys Map
 
-(defun firstly-search--isearch-change-map ()
-  "Install `firstly-search-nav-map' as `isearch-mode-map' for this session.
-The original map is kept in `firstly-search--original-isearch-mode-map'
- and restored unconditionally by
- `firstly-search--isearch-mode-end-hook'.
-Called just before activating isearch."
-;; We need:
-;; 1) to be pass through: calitalized , C-m and stop search
-;;
-;; should be unbound from  isearch-mode-map  and from overriding-terminal-local-map
-;; isearch--saved-overriding-local-map should be equal to overriding-terminal-local-map
-;;
-  ;; Always start from a clean copy so consecutive activations do not
-  ;; accumulate stale rebindings, and so a previously-aborted session
-  ;; cannot leak a swapped map into this one.
-  ;; (unless firstly-search--original-isearch-mode-map
-  ;;   (setq-local firstly-search--original-isearch-mode-map (copy-keymap isearch-mode-map)))
-  ;; replace isearch map
+(defvar-keymap firstly-search-nav-map
+  :parent isearch-mode-map
+  "C-p" #'firstly-search-isearch-repeat-backward
+  "C-n" #'firstly-search-isearch-repeat-forward
+  "TAB" #'firstly-search-isearch-repeat-forward
+  ";"   #'firstly-search-abort
+  "C-g" #'firstly-search-abort
+  "RET" nil
+  "C-m" nil
+  "<return>" nil)
 
-  (let ((map
-             ;(copy-keymap isearch-mode-map)))
-         (define-keymap :parent overriding-terminal-local-map)))
-    (keymap-set map "C-p" #'firstly-search-isearch-repeat-backward)
-    (keymap-set map "C-n" #'firstly-search-isearch-repeat-forward)
+(defun firstly-search--install-session-map ()
+  "Set `firstly-search-nav-map' as the session map during `isearch-mode'.
+Called right after activation of isearch."
+    (let ((map (make-composed-keymap firstly-search-nav-map isearch-mode-map)))
+      ;; Ensure C-m / RET pass through to the underlying command/exit behavior
+      ;; (define-key map (kbd "C-m") nil)
+      ;; (define-key map (kbd "RET") nil)
+      (define-key map [return] nil)
+      (setq overriding-terminal-local-map map)))
 
-    (define-key map "TAB" #'firstly-search-isearch-repeat-forward)
-    (keymap-set map ";" #'firstly-search-abort)
-    (keymap-set map "C-g" #'firstly-search-abort)
 
-    (dolist (key '("RET" "C-m" "<return>" )) ; "\r"
-      (keymap-unset map key nil))
-    (define-key map "\r" nil)
-    (define-key map [return] nil)
+;; (defun firstly-search--isearch-change-map ()
+;;   "Install `firstly-search-nav-map' as `isearch-mode-map' for this session.
+;; The original map is kept in `firstly-search--original-isearch-mode-map'
+;;  and restored unconditionally by
+;;  `firstly-search--isearch-mode-end-hook'.
+;; Called just before activating isearch."
+;; ;; We need:
+;; ;; 1) to be pass through: calitalized , C-m and stop search
+;; ;;
+;; ;; should be unbound from  isearch-mode-map  and from overriding-terminal-local-map
+;; ;; isearch--saved-overriding-local-map should be equal to overriding-terminal-local-map
+;; ;;
+;;   ;; Always start from a clean copy so consecutive activations do not
+;;   ;; accumulate stale rebindings, and so a previously-aborted session
+;;   ;; cannot leak a swapped map into this one.
+;;   ;; (unless firstly-search--original-isearch-mode-map
+;;   ;;   (setq-local firstly-search--original-isearch-mode-map (copy-keymap isearch-mode-map)))
+;;   ;; replace isearch map
 
-    (setq isearch--saved-overriding-local-map map)
-    (setq overriding-terminal-local-map map)
-    ;; (setq isearch--saved-overriding-local-map map))) ; in isearch-pre-command-hook it check and dont exit search if dont much
-    (setq-local isearch-mode-map map)))
+;;   (let ((map
+;;              ;(copy-keymap isearch-mode-map)))
+;;          (define-keymap :parent overriding-terminal-local-map)))
+;;     (keymap-set map "C-p" #'firstly-search-isearch-repeat-backward)
+;;     (keymap-set map "C-n" #'firstly-search-isearch-repeat-forward)
+
+;;     (define-key map "TAB" #'firstly-search-isearch-repeat-forward)
+;;     (keymap-set map ";" #'firstly-search-abort)
+;;     (keymap-set map "C-g" #'firstly-search-abort)
+
+;;     (dolist (key '("RET" "C-m" "<return>" )) ; "\r"
+;;       (keymap-unset map key nil))
+;;     (define-key map "\r" nil)
+;;     (define-key map [return] nil)
+
+;;     (setq isearch--saved-overriding-local-map map)
+;;     (setq overriding-terminal-local-map map)
+;;     ;; (setq isearch--saved-overriding-local-map map))) ; in isearch-pre-command-hook it check and dont exit search if dont much
+;;     (setq-local isearch-mode-map map)))
 
 
 
@@ -447,7 +469,7 @@ Used for speed up navingation."
 
   (isearch-forward nil t)
   ;; KEYMAP
-  (firstly-search--isearch-change-map)
+  (firstly-search--install-session-map)
 
   ;; Replace `isearch-pre-command-hook' with `firstly-search--pre-command-hook'.
   ;; (print (list "before remove" pre-command-hook))
@@ -488,29 +510,37 @@ If search mode is not active and key in `firstly-search-keys' we
           (isearch-pre-command-hook) ; -- call original --
         ;; else - firstly-search is active
         (let* ((keys (this-single-command-keys))
-               (event (when (= (length keys) 1) (aref keys 0))))
+               (event (when (= (length keys) 1) (aref keys 0)))
+               (fkey (lookup-key overriding-terminal-local-map keys))
+               (ikey (lookup-key isearch-mode-map keys nil)))
           ;; if keys is of Fsearch
-          (print (list (member event (string-to-list firstly-search-keys))
-                       ;; (and ; event
-                    (lookup-key isearch-mode-map keys nil)
-                    (lookup-key (keymap-parent isearch-mode-map) keys)
-                       (and event
-                    (not (member (event-modifiers event) '((shift) nil))) ; not shift but some other command
-                    (lookup-key isearch-mode-map keys nil))))
+          ;; (print (list (member event (string-to-list firstly-search-keys))
+          ;;              ;; (and ; event
+          ;;              (and fkey
+          ;;                   (not (equal fkey ikey)))
+
+          ;;              (and event
+          ;;                   fkey
+          ;;                   (not (member (event-modifiers event) '((shift) nil))))
+
+          ;;              (lookup-key overriding-terminal-local-map keys)
+          ;;              (lookup-key isearch-mode-map keys nil)))
           (if (or
                ;; a-z
                (member event (string-to-list firstly-search-keys))
-               ;; command of Fsearch, not parent
-               (not (equal ; event
-                    (lookup-key isearch-mode-map keys)
-                    (not (lookup-key (keymap-parent isearch-mode-map) keys))))
-               ;; not shift
+               ;; command of Fsearch, not isearch
+               (and fkey
+                    (not (equal fkey ikey)))
+               ;; not shift, command of isearch and Fsearch
                (and event
-                    (not (member (event-modifiers event) '((shift) nil))) ; not shift but some other command
-                    (lookup-key isearch-mode-map keys nil)))
+                    fkey
+                    (not (member (event-modifiers event) '((shift) nil))))) ; not shift but some other command
+                    ;; (lookup-key isearch-mode-map keys nil)))
               (isearch-pre-command-hook) ; -- call original --
             ;; else - not Fsearch key - Stop search cleanly and pass key through
-            (firstly-search--renew-timer-callback t) ; do  (isearch-done) and  (isearch-clean-overlays)
+            ;; for C-m
+            (firstly-search-abort)
+            ;; (firstly-search--renew-timer-callback t) ; do  (isearch-done) and  (isearch-clean-overlays)
             (setq this-command
                   (let ((isearch-mode nil))
                     (key-binding keys t))))))
