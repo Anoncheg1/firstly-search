@@ -69,24 +69,39 @@ Used in `isearch-regexp-function'."
   :type 'boolean
   :group 'firstly-search-recentf)
 
-(defcustom firstly-search-recentf-from-slash-start-flag t
-  "Non-nil means search will be from begining after path separator.
-Works only if `firstly-search-recentf-basename-flag` is true.
+(defcustom firstly-search-recentf-from-slash-only-flag t
+  "Non-nil means search starts right after a path separator.
+Works only when `firstly-search-recentf-basename-flag' is non-nil.
 Used in `isearch-regexp-function'."
   :type 'boolean
   :group 'firstly-search-recentf)
 
-(defvar firstly-search-recentf--path-separators
-  (if (memq system-type '(ms-dos windows-nt cygwin)) "\\" "/")
-  "Characters that may separate directories in a recentf path.
-Used in `isearch-regexp-function'.")
 
-(defcustom firstly-search-recentf-regex-prefix (concat "\\(?:[_\\."
-                                                       (concat "\\" firstly-search-recentf--path-separators)
-                                                       "-]\\)")
-  "Regex for word search in package names."
+(defcustom firstly-search-recentf-path-separators
+  (if (memq system-type '(ms-dos windows-nt cygwin))
+      "\\"
+    "/")
+  "Characters that may separate directories in a recentf path.
+Used in `isearch-regexp-function'."
   :type 'string
   :group 'firstly-search-recentf)
+
+
+(defcustom firstly-search-recentf-regex-prefix-from-sep-re (concat "\\(?:[_ \\."
+                                                                   (concat "\\" firstly-search-recentf-path-separators)
+                                                                   "-]\\)")
+  "Regex for search from slash or words separators."
+  :type 'string
+  :group 'firstly-search-recentf)
+
+(defcustom firstly-search-recentf-regex-prefix-from-start-re (concat "\\(?:["
+                                                                     (concat "\\" firstly-search-recentf-path-separators)
+                                                                     "]\\)")
+  "Regex for search from slash only."
+  :type 'string
+  :group 'firstly-search-recentf)
+
+
 
 (defun firstly-search-recentf--basename ()
   "Return (BASENAME . OFFSET) for the path on the current line, or nil.
@@ -201,14 +216,10 @@ When it have name `{major-mode}-map` it is visible and applied in
   (if firstly-search-recentf-mode
       (progn
         (setq-local firstly-search-isearch-prefix firstly-search-recentf-isearch-prefix)
-        (setq-local firstly-search-regex-prefix firstly-search-recentf-regex-prefix)
-        (setq-local firstly-search-regex-prefix (if firstly-search-recentf-from-slash-start-flag
-                                                    (concat "\\(?:["
-                                                       (concat "\\" firstly-search-recentf--path-separators)
-                                                       "]\\)")
-                                                   firstly-search-recentf-regex-prefix))
-        ;;                                            ;; else
-                                                   ;; firstly-search-regex-prefix))
+
+        (setq-local firstly-search-regex-prefix (if firstly-search-recentf-from-slash-only-flag
+                                                    firstly-search-recentf-regex-prefix-from-start-re
+                                                    firstly-search-recentf-regex-prefix-from-sep-re))
         (setq-local firstly-search-begin-from-top firstly-search-recentf-begin-from-top)
         (setq-local firstly-search--isearch-search-fun-function
                     #'firstly-search-recentf--bounded-isearch)
